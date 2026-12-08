@@ -29,7 +29,8 @@ export function measureChunk(previous, samples) {
     const magnitude = Math.abs(value);
     peak = Math.max(peak, magnitude);
     sumSquares += value * value;
-    if (magnitude >= 1) clippedSamples++;
+    // Exactly full scale is representable; count only overrange samples.
+    if (magnitude > 1) clippedSamples++;
   }
   if (!Number.isFinite(sumSquares)) throw new RangeError('meter overflow');
   return Object.freeze({ channels: previous.channels, frames: previous.frames + frames, peak, sumSquares, clippedSamples });
