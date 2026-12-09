@@ -113,3 +113,27 @@ test('canonical rehydrated frozen history remains usable',()=>{
  assert.equal(revised.operations[1].gain,0);
  assert.equal(activeOperations(revised).length,2);
 });
+
+
+test('append accepts only own data fields without invoking operation accessors', () => {
+ for (const field of ['type', 'trackId', 'startFrame', 'endFrame', 'gain']) {
+   const input = goodOperation();
+   const value = input[field];
+   let reads = 0;
+   Object.defineProperty(input, field, { get() { reads++; return value; } });
+   assert.throws(() => appendOperation(base(), input), /operation/);
+   assert.equal(reads, 0, field);
+ }
+ const history = appendOperation(base(), goodOperation());
+ assert.deepEqual(activeOperations(history), [goodOperation()]);
+ assert.equal(moveHistoryCursor(history, 0).cursor, 0);
+});
+
+test('constructor accepts only own track ID data without invoking array accessors', () => {
+ const trackIds = ['stem0'];
+ let reads = 0;
+ Object.defineProperty(trackIds, '0', { get() { reads++; return 'stem0'; } });
+ assert.throws(() => createOperationHistory({trackIds, durationFrames:10}), /trackIds/);
+ assert.equal(reads, 0);
+ assert.throws(() => createOperationHistory({trackIds:new Array(1), durationFrames:10}), /trackIds/);
+});
