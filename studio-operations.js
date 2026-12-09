@@ -3,9 +3,9 @@ const CAP = 10000;
 function frame(n) { if (!Number.isSafeInteger(n) || n < 0) throw new RangeError('frame'); return n; }
 // Frozen objects are not a provenance boundary. Treat external or restored
 // histories as untrusted recipes and validate every entry before exposing it.
-function ownData(obj, key) {
+function ownData(obj, key, label = 'history') {
   const descriptor = Object.getOwnPropertyDescriptor(obj, key);
-  if (!descriptor || !Object.hasOwn(descriptor, 'value')) throw new TypeError('history');
+  if (!descriptor || !Object.hasOwn(descriptor, 'value')) throw new TypeError(label);
   return descriptor.value;
 }
 const OP_KEYS = Object.freeze(['type','trackId','startFrame','endFrame','gain']);
@@ -52,26 +52,39 @@ function validate(h) {
   }
 }
 export function createOperationHistory({trackIds, durationFrames}) {
-  if (!Array.isArray(trackIds) || trackIds.length < 1 || trackIds.length > 10 ||
-      trackIds.some(id => typeof id !== 'string' || !id || id.length > 128) ||
-      new Set(trackIds).size !== trackIds.length) throw new RangeError('trackIds');
+  if (!Array.isArray(trackIds)) throw new RangeError('trackIds');
+  const length = ownData(trackIds, 'length', 'trackIds');
+  if (!Number.isSafeInteger(length) || length < 1 || length > 10) throw new RangeError('trackIds');
+  const ids = [];
+  const seen = new Set();
+  for (let i = 0; i < length; i++) {
+    const id = ownData(trackIds, i, 'trackIds');
+    if (typeof id !== 'string' || !id || id.length > 128 || seen.has(id))
+      throw new RangeError('trackIds');
+    seen.add(id);
+    ids.push(id);
+  }
   frame(durationFrames);
   if (!durationFrames) throw new RangeError('durationFrames');
-  return Object.freeze({schemaVersion:1, trackIds:Object.freeze([...trackIds]),
+  return Object.freeze({schemaVersion:1, trackIds:Object.freeze(ids),
     durationFrames, operations:Object.freeze([]), cursor:0});
 }
 export function appendOperation(history, operation) {
   validate(history);
   if (history.cursor >= CAP) throw new RangeError('operation cap');
-  if (!operation || typeof operation !== 'object' || Array.isArray(operation) ||
-      !['gain','mute'].includes(operation.type) ||
-      !history.trackIds.includes(operation.trackId)) throw new RangeError('operation');
-  const startFrame=frame(operation.startFrame), endFrame=frame(operation.endFrame);
+  if (!operation || typeof operation !== 'object' || Array.isArray(operation))
+    throw new RangeError('operation');
+  const type = ownData(operation, 'type', 'operation');
+  const trackId = ownData(operation, 'trackId', 'operation');
+  if ((type !== 'gain' && type !== 'mute') || !history.trackIds.includes(trackId))
+    throw new RangeError('operation');
+  const startFrame = frame(ownData(operation, 'startFrame', 'operation'));
+  const endFrame = frame(ownData(operation, 'endFrame', 'operation'));
   if (endFrame <= startFrame || endFrame > history.durationFrames) throw new RangeError('interval');
-  if (operation.type === 'mute' && Object.hasOwn(operation,'gain')) throw new RangeError('mute gain');
-  const gain=operation.type === 'mute' ? 0 : operation.gain;
+  if (type === 'mute' && Object.hasOwn(operation, 'gain')) throw new RangeError('mute gain');
+  const gain = type === 'mute' ? 0 : ownData(operation, 'gain', 'operation');
   if (!Number.isFinite(gain) || gain < 0 || gain > 4) throw new RangeError('gain');
-  const entry=Object.freeze({type:operation.type,trackId:operation.trackId,startFrame,endFrame,gain});
+  const entry = Object.freeze({type, trackId, startFrame, endFrame, gain});
   const operations=Object.freeze([...history.operations.slice(0,history.cursor),entry]);
   return Object.freeze({...history,operations,cursor:operations.length});
 }
