@@ -1,5 +1,7 @@
 # Claude instructions for SunoShimmerFree
 
+General agent rules live in GSGrimoire/gs-orchestrator (see the Central rules section of AGENTS.md). Do not add general rules here.
+
 Read [AGENTS.md](AGENTS.md), [HANDOFF.md](HANDOFF.md), [docs/STUDIO_PRODUCT_PLAN.md](docs/STUDIO_PRODUCT_PLAN.md), [docs/SSF_AGENT_GATE.md](docs/SSF_AGENT_GATE.md), and [live coordination issue #18](https://github.com/GSGrimoire/GS-SunoShimmerFree/issues/18). Current owner-approved milestone A is manual, excerpt-only Multi-Stem Preview, not a full studio release.
 
 The owner removed the numerical limit on outstanding implementation pull requests on 25 November 2026. One active writer per branch, explicit scoped claims, dependency and collision checks, and independent review before integration remain mandatory. No self-approval or unauthorized merge/deployment.
