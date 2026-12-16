@@ -18,3 +18,20 @@ test('counts only sample magnitudes above full scale, across chunk boundaries', 
   assert.equal(summarizeMeter(second).clippedSamples, 2);
   assert.equal(summarizeMeter(second).peak, above);
 });
+
+for (const channels of [1, 2]) {
+  test(`rejects impossible clipped counts in ${channels}-channel meter state`, () => {
+    const boundary = measureChunk(createMeter(channels), new Float32Array(channels).fill(2));
+    const silentFrame = new Float32Array(channels);
+    const invalid = Object.freeze({ ...boundary, clippedSamples: channels + 1 });
+
+    assert.equal(summarizeMeter(boundary).clippedSamples, channels);
+    assert.equal(summarizeMeter(measureChunk(boundary, silentFrame)).clippedSamples, channels);
+    assert.throws(() => summarizeMeter(invalid), {
+      name: 'TypeError', message: 'invalid meter state',
+    });
+    assert.throws(() => measureChunk(invalid, silentFrame), {
+      name: 'TypeError', message: 'invalid meter state',
+    });
+  });
+}

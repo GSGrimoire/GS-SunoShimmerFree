@@ -4,14 +4,18 @@ export function createMeter(channels) {
   if (channels !== 1 && channels !== 2) throw new RangeError('channels must be 1 or 2');
   return Object.freeze({ channels, frames: 0, peak: 0, sumSquares: 0, clippedSamples: 0 });
 }
-export function measureChunk(previous, samples) {
-  if (!previous || !Object.isFrozen(previous) || ![1, 2].includes(previous.channels) ||
-      !Number.isSafeInteger(previous.frames) || previous.frames < 0 ||
-      !Number.isFinite(previous.peak) || previous.peak < 0 ||
-      !Number.isFinite(previous.sumSquares) || previous.sumSquares < 0 ||
-      !Number.isSafeInteger(previous.clippedSamples) || previous.clippedSamples < 0) {
+function validateMeterState(state) {
+  if (!Object.isFrozen(state) || !Number.isSafeInteger(state.frames) || state.frames < 0 ||
+      !Number.isFinite(state.peak) || state.peak < 0 ||
+      !Number.isFinite(state.sumSquares) || state.sumSquares < 0 ||
+      !Number.isSafeInteger(state.clippedSamples) || state.clippedSamples < 0 ||
+      state.clippedSamples > state.frames * state.channels) {
     throw new TypeError('invalid meter state');
   }
+}
+export function measureChunk(previous, samples) {
+  if (!previous || ![1, 2].includes(previous.channels)) throw new TypeError('invalid meter state');
+  validateMeterState(previous);
   if (!(samples instanceof Float32Array) || samples.length === 0 ||
       samples.length % previous.channels !== 0 ||
       samples.length / previous.channels > MAX_METER_FRAMES) {
@@ -36,12 +40,8 @@ export function measureChunk(previous, samples) {
   return Object.freeze({ channels: previous.channels, frames: previous.frames + frames, peak, sumSquares, clippedSamples });
 }
 export function summarizeMeter(state) {
-  const checked = createMeter(state?.channels);
-  if (!Object.isFrozen(state) || !Number.isSafeInteger(state.frames) || state.frames < 0 ||
-      !Number.isFinite(state.sumSquares) || state.sumSquares < 0 ||
-      !Number.isFinite(state.peak) || state.peak < 0 ||
-      !Number.isSafeInteger(state.clippedSamples) || state.clippedSamples < 0 ||
-      state.clippedSamples > state.frames * checked.channels) throw new TypeError('invalid meter state');
+  if (![1, 2].includes(state?.channels)) throw new RangeError('channels must be 1 or 2');
+  validateMeterState(state);
   return Object.freeze({ frames: state.frames, peak: state.peak,
     rms: state.frames ? Math.sqrt(state.sumSquares / state.frames / state.channels) : 0,
     clippedSamples: state.clippedSamples });
