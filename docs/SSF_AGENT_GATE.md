@@ -42,7 +42,7 @@ Schedulers trigger sessions but do not prove coding, reviews, or release. Check 
 
 ## Review depth
 
-Adopt the risk-sensitive GS Tools review framework but honor stricter SSF-specific gates.
+The central GS Tools review rules apply (GSGrimoire/gs-orchestrator `AGENTS.md` and `docs/review-playbook.md`); the stricter SSF gates below win where they differ.
 
 **Mini review:** isolated text, styling or deterministic calculations without safety boundary or audio integrity impact; documented self-review and appropriate tests are preparatory evidence; independent review before integration is still required.
 
